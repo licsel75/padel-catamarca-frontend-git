@@ -37,13 +37,20 @@ function TorneoForm() {
       try {
         // 1. Traigo todos los clubes desde mi API
         const resClubes = await api.get('/clubes');
+       // console.log('RESPUESTA CLUBES:', resClubes.data);
 
-        // Aplico control de acceso en el front: si es admin ve todos los clubes, si no, filtro solo los que le pertenecen
-        const listaClubes = user.rol === 'admin'
+
+       // Si es admin u organizador puede elegir cualquier club sede; si es dueño_club, solo los suyos
+        const puedeElegirCualquierClub = ['admin', 'organizador'].includes(user?.rol);
+
+        const listaClubes = puedeElegirCualquierClub
           ? resClubes.data
           : resClubes.data.filter((c) => (c.usuario?._id || c.usuario) === user.id);
 
-        setClubesDisponibles(listaClubes);
+        setClubesDisponibles(listaClubes); 
+
+
+
 
         // Si estoy creando un torneo nuevo y el usuario tiene clubes, le preselecciono el primero para ahorrarle un clic
         if (!id && listaClubes.length > 0) {

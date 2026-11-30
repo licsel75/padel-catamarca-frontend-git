@@ -11,7 +11,7 @@ function Home() {
   const { data: torneos } = useFetch('/torneos'); 
   const { data: profesores } = useFetch('/profesores');
 
-  // 1. Clubes Destacados (Priorizando sponsors)
+  //  Clubes Destacados (Priorizando sponsors)
   const clubesDestacados = useMemo(() => {
     if (!clubes) return [];
     return [...clubes]
@@ -19,15 +19,37 @@ function Home() {
       .slice(0, 3);
   }, [clubes]);
 
-  // 2. Torneos Próximos (Ordenados por fecha)
+ 
+  //  Torneos Próximos (Filtra los vigentes/futuros, prioriza destacados a futuro y ordena por fecha más próxima)
   const torneosProximos = useMemo(() => {
     if (!torneos) return [];
-    return [...torneos]
-      .sort((a, b) => new Date(a.fechaInicio) - new Date(b.fechaInicio))
+
+    // Tomo el inicio del día de hoy (00:00 hs) para no dejar afuera los torneos que se juegan hoy mismo
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+
+    return torneos
+      .filter((t) => {
+        // Descarto los que ya fueron marcados manualmente como finalizados
+        const noFinalizado = t.estado !== 'finalizado';
+        // Uso fechaFin (o fechaInicio si no tuviera) para que un torneo "en curso" siga apareciendo en el Home
+        const fechaLimite = new Date(t.fechaFin || t.fechaInicio);
+
+        return noFinalizado && fechaLimite >= hoy;
+      })
+      .sort((a, b) => {
+        // 1° criterio (ya preparado para cuando agregues 'esDestacado' en el modelo Torneo): los destacados van primero
+        const diffDestacado = Number(Boolean(b.esDestacado)) - Number(Boolean(a.esDestacado));
+        if (diffDestacado !== 0) return diffDestacado;
+
+        // 2° criterio: ordeno del más próximo al más lejano según la fecha de inicio
+        return new Date(a.fechaInicio) - new Date(b.fechaInicio);
+      })
+      // Limito el resultado a un máximo de 3 tarjetas en el Home
       .slice(0, 3);
   }, [torneos]);
 
-  // 3. Profesores Destacados (Muestra destacados; si no hay ninguno, muestra los primeros 3)
+  //  Profesores Destacados (Muestra destacados; si no hay ninguno, muestra los primeros 3)
   const profesoresDestacados = useMemo(() => {
     if (!profesores) return [];
     const destacados = profesores.filter((p) => Boolean(p.esDestacado));

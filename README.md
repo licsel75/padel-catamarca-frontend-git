@@ -156,6 +156,8 @@ Estado actual: Las imágenes en las tarjetas (ClubCard) se importan desde src/as
 
 Mejora futura: Agregar un campo imagen (String) al modelo Club en el Backend. Implementar un formulario con <input type="file" /> en el panel de administración. Al subir la imagen, enviarla mediante FormData al Backend, almacenarla en un servicio Cloud (como Cloudinary o AWS S3) y guardar en MongoDB únicamente la URL pública. Incluir compresión previa de imágenes para optimizar ancho de banda y rendimiento de carga.
 
+
+
 Pasarela de Pagos para Inscripciones:
 
 Estado actual: El contacto y la gestión de cupos se realiza vía WhatsApp.
@@ -177,6 +179,9 @@ Todo usuario logueado puede aportar información sobre premiaciones, clubes, etc
 Reserva de Turnos:
 
 Permitir que los clubes carguen disponibilidad horaria y los jugadores reserven canchas desde la plataforma, con confirmación por WhatsApp/email.
+
+
+
 
 🚀 Deploy en Producción
 Frontend (Netlify): https://catamarcapadel.netlify.app/
