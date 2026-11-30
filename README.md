@@ -147,6 +147,8 @@ Sincronización con Backend: El estado de sesión y los permisos de visualizaci�
 
 Modo Claro/Oscuro: Implementado mediante ThemeContext con persistencia en localStorage y toggle accesible desde el navbar.
 
+
+
 🚧 Limitaciones del MVP y Mejoras Futuras
 Este proyecto fue desarrollado como un Producto Mínimo Viable (MVP) para validar la arquitectura Fullstack MERN y el flujo de gestión de torneos. Si bien es completamente funcional, se identificaron las siguientes mejoras para una versión de producción real:
 

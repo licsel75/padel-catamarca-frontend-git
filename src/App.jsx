@@ -13,6 +13,7 @@ import UsuarioForm from './pages/UsuarioForm';
 import Sponsors from './pages/Sponsors';
 import TorneoDetalle from './pages/TorneoDetalle'; 
 import ClubDetalle from './pages/ClubDetalle';     
+import ClubForm from './pages/ClubForm'; 
 
 
 
@@ -36,6 +37,8 @@ function App() {
           <Route path="admin" element={<AdminDashboard />} />
           <Route path="admin/crear" element={<TorneoForm />} />
           <Route path="admin/editar/:id" element={<TorneoForm />} />
+          <Route path="admin/clubes/crear" element={<ClubForm />} />        
+          <Route path="admin/clubes/editar/:id" element={<ClubForm />} />   
         </Route>
 
         {/* Rutas Exclusivas de Administrador */}
