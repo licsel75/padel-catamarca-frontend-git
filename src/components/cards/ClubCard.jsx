@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 
-import imagenClub_00 from '../../assets/imagenClub_00.png'; 
+import imagenClub_00 from '../../assets/imagenClub_00.webp'; 
 
 
 const normalizarUrl = (valor, baseSocial = '') => {

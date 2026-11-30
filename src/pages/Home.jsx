@@ -58,11 +58,11 @@ function Home() {
 
   return (
     <div>
-      {/* --- HERO SECTION --- (Se mantiene igual) */}
+      {/* --- HERO SECTION ---  */}
       <section
         className="relative w-full min-h-[calc(100vh-72px)] flex items-end justify-start bg-primary text-white px-6 md:px-12 lg:px-16 pb-12 md:pb-16 pt-24 text-left bg-cover bg-center bg-no-repeat border-b border-gray-800"
         style={{
-          backgroundImage: `linear-gradient(to top right, rgba(15, 23, 42, 0.92) 15%, rgba(15, 23, 42, 0.45) 55%, rgba(15, 23, 42, 0.15) 100%), url('/landin.png')`
+          backgroundImage: `linear-gradient(to top right, rgba(15, 23, 42, 0.92) 15%, rgba(15, 23, 42, 0.45) 55%, rgba(15, 23, 42, 0.15) 100%), url('/imagenClub_00.webp')`
         }}
       >
         <div className="w-full max-w-2xl">
@@ -82,6 +82,12 @@ function Home() {
           </div>
         </div>
       </section>
+
+
+
+
+
+
 
       {/* --- BLOQUE 1: CLUBES DESTACADOS --- */}
       <section className="max-w-6xl mx-auto py-16 px-4">
