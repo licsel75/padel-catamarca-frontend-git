@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 const CATEGORIAS_DISPONIBLES = [
   'M1ra', 'M2da', 'M3ra', 'M4ta', 'M5ta', 'M6ta', 'M7ma', 'MSuma 11',
   'F1ra', 'F2da', 'F3ra', 'F4ta', 'F5ta', 'F6ta', 'F7ma', 'FSuma 11',
-  'Mix4ta', 'Mix5ta', 'Mix6ta', 'Mox7ma', 'MixSuma 11',
+  'Mix4ta', 'Mix5ta', 'Mix6ta', 'Mix7ma', 'MixSuma 11',
 ];
 
 function TorneoForm() {
@@ -26,7 +26,7 @@ function TorneoForm() {
   const [clubesDisponibles, setClubesDisponibles] = useState([]);
   const [clubesSeleccionados, setClubesSeleccionados] = useState([]);
   // Inicializo con una categoría por defecto para mejorar la experiencia de usuario
-  const [categoriasSeleccionadas, setCategoriasSeleccionadas] = useState(['4ta']);
+  const [categoriasSeleccionadas, setCategoriasSeleccionadas] = useState(['M4ta']);
 
   // Uso react-hook-form para gestionar los inputs de texto/fecha, validaciones y el estado de envío sin re-renders innecesarios
   const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm();
@@ -37,20 +37,15 @@ function TorneoForm() {
       try {
         // 1. Traigo todos los clubes desde mi API
         const resClubes = await api.get('/clubes');
-       // console.log('RESPUESTA CLUBES:', resClubes.data);
 
-
-       // Si es admin u organizador puede elegir cualquier club sede; si es dueño_club, solo los suyos
+        // Si es admin u organizador puede elegir cualquier club sede; si es dueño_club, solo los suyos
         const puedeElegirCualquierClub = ['admin', 'organizador'].includes(user?.rol);
 
         const listaClubes = puedeElegirCualquierClub
           ? resClubes.data
           : resClubes.data.filter((c) => (c.usuario?._id || c.usuario) === user.id);
 
-        setClubesDisponibles(listaClubes); 
-
-
-
+        setClubesDisponibles(listaClubes);
 
         // Si estoy creando un torneo nuevo y el usuario tiene clubes, le preselecciono el primero para ahorrarle un clic
         if (!id && listaClubes.length > 0) {
@@ -67,6 +62,12 @@ function TorneoForm() {
           // Formateo las fechas ISO que vienen de la BD (YYYY-MM-DDTHH:mm...) a YYYY-MM-DD para que las entienda el input type="date"
           setValue('fechaInicio', torneo.fechaInicio.split('T')[0]);
           setValue('fechaFin', torneo.fechaFin.split('T')[0]);
+          // Precargo fecha límite de inscripción y precio si existen
+          setValue(
+            'fechaLimiteInscripcion',
+            torneo.fechaLimiteInscripcion ? torneo.fechaLimiteInscripcion.split('T')[0] : ''
+          );
+          setValue('precioInscripcion', torneo.precioInscripcion ?? '');
           setValue('premio', torneo.premio || '');
           setValue('estado', torneo.estado || 'abierto');
 
@@ -120,6 +121,10 @@ function TorneoForm() {
         ...data,
         fechaInicio: new Date(data.fechaInicio).toISOString(),
         fechaFin: new Date(data.fechaFin).toISOString(),
+        fechaLimiteInscripcion: data.fechaLimiteInscripcion
+          ? new Date(data.fechaLimiteInscripcion).toISOString()
+          : null,
+        precioInscripcion: data.precioInscripcion !== '' ? Number(data.precioInscripcion) : 0,
         categorias: categoriasSeleccionadas,
         clubes: clubesSeleccionados
       };
@@ -137,7 +142,12 @@ function TorneoForm() {
       navigate('/admin');
     } catch (err) {
       // Capturo mensajes de error específicos enviados por mi backend o muestro uno genérico
-      setErrorApi(err.response?.data?.error || err.response?.data?.mensaje || 'Error al guardar el torneo');
+      const mensajeBackend =
+        err.response?.data?.errores?.[0]?.msg ||
+        err.response?.data?.error ||
+        err.response?.data?.mensaje ||
+        'Error al guardar el torneo';
+      setErrorApi(mensajeBackend);
     }
   };
 
@@ -201,6 +211,37 @@ function TorneoForm() {
               </div>
             </div>
 
+            {/* NUEVOS CAMPOS: Cierre de inscripción y Valor de inscripción */}
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <label className="block text-sm font-bold mb-1">
+                  Cierre de Inscripción (Opcional)
+                </label>
+                <input
+                  type="date"
+                  {...register('fechaLimiteInscripcion')}
+                  className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Generalmente 1 o 2 días antes del inicio.
+                </p>
+              </div>
+
+              <div className="flex-1">
+                <label className="block text-sm font-bold mb-1">
+                  Valor de Inscripción ($)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="500"
+                  {...register('precioInscripcion', { min: 0 })}
+                  className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+                  placeholder="Ej: 15000 (0 o vacío = A confirmar)"
+                />
+              </div>
+            </div>
+
             {/* Selector visual de clubes mediante tarjetas con checkboxes sincronizados a mi estado */}
             <div>
               <label className="block text-sm font-bold mb-2">Club / Sedes del Torneo *</label>
@@ -247,7 +288,7 @@ function TorneoForm() {
             {/* Campo opcional de premio y selector de estado (visible solo en modo edición) */}
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">
-                <label className="block text-sm font-bold mb-1">Premio/Fecha límite de inscripción (Máx. 50 caracteres)</label>
+                <label className="block text-sm font-bold mb-1">Premio / Observaciones (Máx. 50 caracteres)</label>
                 <input
                   type="text"
                   {...register('premio', { maxLength: 50 })}

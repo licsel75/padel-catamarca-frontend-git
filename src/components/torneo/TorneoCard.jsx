@@ -1,17 +1,24 @@
 import { Link } from 'react-router';
 
 function TorneoCard({ torneo }) {
-  // Función auxiliar para formatear fechas de forma segura
+  // Función auxiliar para formatear fechas de forma segura (uso UTC para evitar desfase de día en Argentina)
   const formatearFecha = (fechaString) => {
     if (!fechaString) return 'A confirmar';
     const fecha = new Date(fechaString);
     if (isNaN(fecha.getTime())) return 'A confirmar';
 
-    return fecha.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+    return fecha.toLocaleDateString('es-AR', {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC'
+    });
   };
 
   const inicio = formatearFecha(torneo.fechaInicio);
   const fin = formatearFecha(torneo.fechaFin);
+  const cierreInscripcion = torneo.fechaLimiteInscripcion
+    ? formatearFecha(torneo.fechaLimiteInscripcion)
+    : null;
   const esFinalizado = torneo.estado?.toLowerCase() === 'finalizado';
 
   return (
@@ -40,6 +47,24 @@ function TorneoCard({ torneo }) {
             ? torneo.clubes.map((c) => c.nombre || 'Club sin nombre').join(' y ')
             : 'Sede a confirmar'}
         </p>
+
+        {/* Valor de inscripción y fecha límite */}
+        <div className="text-xs text-gray-700 space-y-1 mt-3 pt-3 border-t border-gray-100">
+          <p className="font-bold flex items-center gap-1">
+            💵 Inscripción:{' '}
+            <span className="text-primary">
+              {torneo.precioInscripcion > 0
+                ? `$${Number(torneo.precioInscripcion).toLocaleString('es-AR')}`
+                : 'A confirmar'}
+            </span>
+          </p>
+
+          {!esFinalizado && cierreInscripcion && (
+            <p className="font-semibold text-amber-700 flex items-center gap-1">
+              ⏳ Cierre de inscripción: {cierreInscripcion}
+            </p>
+          )}
+        </div>
 
         <div className="flex flex-wrap gap-2 mt-4">
           {torneo.categorias.map((cat) => (

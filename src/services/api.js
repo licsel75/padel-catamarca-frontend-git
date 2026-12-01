@@ -1,3 +1,9 @@
+
+
+//En lugar de usar fetch suelto en cada pantalla y tener que escribir la URL del servidor y el token a mano
+ //en 15 archivos distintos, centralicé toda la comunicación HTTP en una instancia personalizada de Axios
+ //  /(api.js).
+
 // Importo Axios para gestionar las peticiones HTTP hacia mi backend con una interfaz más limpia y extensible que fetch nativo
 import axios from 'axios';
 

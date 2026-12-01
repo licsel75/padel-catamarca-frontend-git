@@ -28,12 +28,12 @@ function TorneoDetalle() {
     const cargarTodo = async () => {
       setLoading(true);
       try {
-        // 1. Pido los datos completos del torneo a mi Backend (incluye clubes y organizador populados)
+        //  Pido los datos completos del torneo a mi Backend (incluye clubes y organizador populados)
         const resTorneo = await api.get(`/torneos/${id}`);
         const datosTorneo = resTorneo.data;
         setTorneo(datosTorneo);
 
-        // 2. Si hay una sesión activa, consulto los favoritos del usuario para pintar el corazón como corresponde
+        //  Si hay una sesión activa, consulto los favoritos del usuario para pintar el corazón como corresponde
         if (user) {
           try {
             const resFavs = await api.get('/favoritos');
@@ -46,7 +46,7 @@ function TorneoDetalle() {
           }
         }
 
-        // 3. Delego la consulta meteorológica a mi climaService pasándole las fechas del torneo
+        // Delego la consulta meteorológica a mi climaService pasándole las fechas del torneo
         setLoadingClima(true);
         try {
           const datosClima = await obtenerPronosticoTorneo(
@@ -104,13 +104,21 @@ function TorneoDetalle() {
     );
   }
 
-  // Formateo las fechas ISO de MongoDB a un formato legible en español de Argentina
+  // Formateo las fechas ISO de MongoDB a un formato legible en español de Argentina.
+  // Uso timeZone: 'UTC' para evitar que la diferencia horaria de Argentina (-3 hs) reste un día.
   const fechaInicioFmt = new Date(torneo.fechaInicio).toLocaleDateString('es-AR', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
   });
   const fechaFinFmt = new Date(torneo.fechaFin).toLocaleDateString('es-AR', {
-    weekday: 'long', day: 'numeric', month: 'long'
+    weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'
   });
+  const fechaLimiteFmt = torneo.fechaLimiteInscripcion
+    ? new Date(torneo.fechaLimiteInscripcion).toLocaleDateString('es-AR', {
+        weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'
+      })
+    : null;
+
+  const esFinalizado = torneo.estado?.toLowerCase() === 'finalizado';
 
   return (
     <div className="max-w-5xl mx-auto py-10 px-4">
@@ -122,7 +130,11 @@ function TorneoDetalle() {
       <div className="bg-white rounded-2xl shadow-lg overflow-hidden mb-8">
         <div className="bg-primary text-white p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <span className="bg-secondary text-primary text-xs font-black px-3 py-1 rounded-full uppercase">
+            <span
+              className={`text-xs font-black px-3 py-1 rounded-full uppercase ${
+                esFinalizado ? 'bg-gray-600 text-gray-200' : 'bg-secondary text-primary'
+              }`}
+            >
               {torneo.estado}
             </span>
             <h1 className="text-3xl md:text-4xl font-black mt-3">🏆 {torneo.nombre}</h1>
@@ -151,7 +163,7 @@ function TorneoDetalle() {
 
         {/* GRILLA RESPONSIVA: 2 columnas para datos del torneo y 1 columna para el widget del clima */}
         <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* COLUMNA IZQUIERDA: CATEGORÍAS, PREMIACIÓN Y CLUBES SEDE */}
+          {/* COLUMNA IZQUIERDA: CATEGORÍAS, INSCRIPCIÓN, PREMIACIÓN Y CLUBES SEDE */}
           <div className="md:col-span-2 space-y-6">
             <div>
               <h2 className="text-lg font-bold text-primary mb-2">Categorías habilitadas</h2>
@@ -168,12 +180,38 @@ function TorneoDetalle() {
               </div>
             </div>
 
-            {torneo.premio && (
-              <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl">
-                <span className="text-xs font-bold uppercase text-amber-700 block">Premiación</span>
-                <p className="text-lg font-extrabold text-amber-900 mt-1">🥇 {torneo.premio}</p>
+            {/* TARJETAS DESTACADAS: VALOR DE INSCRIPCIÓN + PREMIACIÓN */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Bloque de Inscripción y fecha límite */}
+              <div className="bg-surface border border-gray-200 p-4 rounded-xl">
+                <span className="text-xs font-bold uppercase text-gray-500 block">
+                  Valor de Inscripción
+                </span>
+                <p className="text-lg font-extrabold text-primary mt-1">
+                  💵{' '}
+                  {torneo.precioInscripcion > 0
+                    ? `$${Number(torneo.precioInscripcion).toLocaleString('es-AR')}`
+                    : 'A confirmar'}
+                </p>
+                {!esFinalizado && fechaLimiteFmt && (
+                  <p className="text-xs font-semibold text-amber-700 mt-1.5 capitalize">
+                    ⏳ Cierre de inscripción: {fechaLimiteFmt}
+                  </p>
+                )}
               </div>
-            )}
+
+              {/* Bloque de Premiación (si existe) */}
+              {torneo.premio && (
+                <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl">
+                  <span className="text-xs font-bold uppercase text-amber-700 block">
+                    Premiación
+                  </span>
+                  <p className="text-lg font-extrabold text-amber-900 mt-1">
+                    🥇 {torneo.premio}
+                  </p>
+                </div>
+              )}
+            </div>
 
             <div>
               <h2 className="text-lg font-bold text-primary mb-3">Clubes Sede</h2>

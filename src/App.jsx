@@ -13,7 +13,9 @@ import UsuarioForm from './pages/UsuarioForm';
 import Sponsors from './pages/Sponsors';
 import TorneoDetalle from './pages/TorneoDetalle'; 
 import ClubDetalle from './pages/ClubDetalle';     
-import ClubForm from './pages/ClubForm'; 
+import ClubForm from './pages/ClubForm';
+
+import Register from './pages/Register';
 
 
 
@@ -31,6 +33,8 @@ function App() {
         <Route path="profesores" element={<Profesores />} />
         <Route path="sponsors" element={<Sponsors />} />
         <Route path="login" element={<Login />} />
+           <Route path="login" element={<Login />} />
+          <Route path="registro" element={<Register />} />
         
         {/* Rutas Protegidas (Gestores y Admin) */}
         <Route element={<ProtectedRoute allowedRoles={['organizador', 'dueño_club', 'admin']} />}>
@@ -39,6 +43,8 @@ function App() {
           <Route path="admin/editar/:id" element={<TorneoForm />} />
           <Route path="admin/clubes/crear" element={<ClubForm />} />        
           <Route path="admin/clubes/editar/:id" element={<ClubForm />} />   
+        
+       
         </Route>
 
         {/* Rutas Exclusivas de Administrador */}

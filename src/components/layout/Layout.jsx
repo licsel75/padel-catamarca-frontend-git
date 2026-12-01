@@ -304,18 +304,61 @@ function Layout() {
         <Outlet />
       </main>
 
-      <footer className="bg-primary text-white text-center py-6 mt-auto px-4">
-        <p className="text-sm text-gray-300">
-          © 2026 Catamarca Pádel — Desarrollado por{' '}
-          <a
-            href="https://sistemassys.netlify.app/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-secondary font-bold hover:underline transition-colors"
-          >
-            S&amp;S Sistemas Informáticos
-          </a>
-        </p>
+      <footer className="bg-primary text-white mt-auto border-t border-gray-800">
+        {/* BLOQUE COMUNITARIO PERSONA A PERSONA */}
+        <div className="max-w-4xl mx-auto px-6 pt-12 pb-8 text-center">
+          <span className="inline-block text-secondary font-extrabold text-xs uppercase tracking-widest mb-2">
+            Comunidad Catamarca Pádel
+          </span>
+          <h3 className="text-2xl md:text-3xl font-black text-white mb-4">
+            A esta página la construimos entre todos 🎾
+          </h3>
+
+          <div className="space-y-3 text-sm md:text-base text-gray-300 leading-relaxed max-w-3xl mx-auto">
+            <p>
+              Sabemos lo que pasa cada semana en nuestra provincia:surgen nuevos torneos, profesores, encuentros y diversas propuestas que terminan dispersos en estados de WhatsApp o publicaciones sueltas que se pierden en unas horas y dependen del "boca a boca".
+            </p>
+            <p>
+              Este espacio nació para reunir en un solo lugar a quienes hacen latir nuestro deporte: <strong className="text-white">jugadores, profesores, dueños de clubes y organizadores varios</strong>. Pero una cartelera viva solo la podemos crear entre todos: si organizás una fecha, tenés un complejo, das clases o te llegó el flyer de un torneo nuevo, un encuentro, premiación o dato curioso, <strong className="text-secondary">sumate y compartilo</strong>.
+            </p>
+          </div>
+
+          {/* CONTACTO DIRECTO CON EL ADMIN + ANTICIPO DE BUZÓN INTERNO */}
+          <div className="mt-7 bg-white/5 border border-white/10 rounded-2xl p-5 max-w-2xl mx-auto">
+            <p className="text-sm text-gray-200 mb-3">
+              ¿Tenés info de un torneo, un complejo o una sugerencia para mejorar la guía? Mandame un mensaje directo y lo cargamos:
+            </p>
+           <a
+  href="https://wa.me/5493834243569?text=Hola!%20Te%20escribo%20desde%20Catamarca%20P%C3%A1del%20para%20pasar%20info%20de%20un%20torneo%20o%20club"
+  target="_blank"
+  rel="noopener noreferrer"
+  className="inline-flex items-center gap-2.5 bg-secondary !text-slate-950 font-extrabold text-sm px-6 py-3 rounded-lg hover:bg-lime-500 transition-colors shadow-md"
+>
+  <svg className="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zM12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2z" />
+  </svg>
+  <span className="!text-slate-950">Escribirle al Administrador por WhatsApp</span>
+</a>
+            <p className="text-xs text-gray-400 mt-3">
+              Próximamente vas a poder dejar tus mensajes y aportes directamente desde tu panel de usuario.
+            </p>
+          </div>
+        </div>
+
+        {/* BARRA INFERIOR DE COPYRIGHT */}
+        <div className="border-t border-white/10 py-5 px-4 text-center">
+          <p className="text-xs md:text-sm text-gray-400">
+            © 2026 Catamarca Pádel — Desarrollado por{' '}
+            <a
+              href="https://sistemassys.netlify.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-secondary font-bold hover:underline transition-colors"
+            >
+              S&amp;S Sistemas Informáticos
+            </a>
+          </p>
+        </div>
       </footer>
     </div>
   );
