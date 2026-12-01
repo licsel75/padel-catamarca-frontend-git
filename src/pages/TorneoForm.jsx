@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useLocation } from 'react-router';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -15,6 +15,10 @@ function TorneoForm() {
   // Extraigo el 'id' de la URL: si viene definido, sé que estoy editando; si es undefined, estoy creando
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Si vine desde TorneoDetalle (via state.volverA), vuelvo ahí; si vine desde el panel, vuelvo a /admin
+  const rutaRetorno = location.state?.volverA || '/admin';
+
   // Obtengo los datos del usuario logueado desde mi contexto global para controlar permisos y filtrar clubes
   const { user } = useAuth();
 
@@ -62,7 +66,6 @@ function TorneoForm() {
           // Formateo las fechas ISO que vienen de la BD (YYYY-MM-DDTHH:mm...) a YYYY-MM-DD para que las entienda el input type="date"
           setValue('fechaInicio', torneo.fechaInicio.split('T')[0]);
           setValue('fechaFin', torneo.fechaFin.split('T')[0]);
-          // Precargo fecha límite de inscripción y precio si existen
           setValue(
             'fechaLimiteInscripcion',
             torneo.fechaLimiteInscripcion ? torneo.fechaLimiteInscripcion.split('T')[0] : ''
@@ -131,17 +134,16 @@ function TorneoForm() {
 
       // Bifurco la petición HTTP según el modo en el que estoy (PUT para actualizar, POST para crear)
       if (id) {
-        await api.put(`/torneos/${id}`, dataFormateada); // actualizar un torneo
+        await api.put(`/torneos/${id}`, dataFormateada);
         alert('Torneo actualizado ✅');
       } else {
-        await api.post('/torneos', dataFormateada); // crear un torneo
+        await api.post('/torneos', dataFormateada);
         alert('Torneo creado con éxito 🎾');
       }
 
-      // Redirijo al panel principal tras guardar con éxito
-      navigate('/admin');
+      // Vuelvo a la vista desde donde me llamaron (TorneoDetalle o AdminDashboard)
+      navigate(rutaRetorno);
     } catch (err) {
-      // Capturo mensajes de error específicos enviados por mi backend o muestro uno genérico
       const mensajeBackend =
         err.response?.data?.errores?.[0]?.msg ||
         err.response?.data?.error ||
@@ -156,37 +158,46 @@ function TorneoForm() {
 
   return (
     <div className="max-w-2xl mx-auto py-10 px-4">
-      <div className="bg-white p-8 rounded-xl shadow-lg">
+      {/* BOTÓN VOLVER DINÁMICO A LA PANTALLA ANTERIOR */}
+      <button
+        type="button"
+        onClick={() => navigate(rutaRetorno)}
+        className="inline-flex items-center text-sm font-bold text-primary hover:underline mb-6 cursor-pointer"
+      >
+        ← Volver
+      </button>
+
+      <div className="bg-white p-8 rounded-xl shadow-lg border border-slate-200">
         {/* Adapto dinámicamente el título según si estoy creando o editando */}
         <h2 className="text-3xl font-bold text-primary mb-6">
           {id ? 'Editar Torneo' : 'Crear Nuevo Torneo'}
         </h2>
 
         {/* Renderizado condicional para mostrar alertas de error si existen */}
-        {errorApi && <div className="bg-red-100 text-red-600 p-3 rounded-lg mb-4">{errorApi}</div>}
+        {errorApi && <div className="bg-red-100 !text-red-700 p-3 rounded-lg mb-4 font-medium">{errorApi}</div>}
 
         {/* Si el usuario no tiene clubes creados, bloqueo el formulario y le doy un acceso directo para crear uno */}
         {clubesDisponibles.length === 0 ? (
-          <div className="bg-amber-50 border border-amber-300 text-amber-800 p-4 rounded-lg mb-4">
+          <div className="bg-amber-50 border border-amber-300 !text-amber-900 p-4 rounded-lg mb-4">
             <p className="font-bold mb-2">Todavía no tenés clubes registrados.</p>
             <p className="text-sm mb-3">Para crear un torneo primero necesitás registrar al menos un club sede.</p>
             <button
               type="button"
               onClick={() => navigate('/admin/clubes/crear')}
-              className="bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold"
+              className="bg-primary !text-white px-4 py-2 rounded-lg text-sm font-bold"
             >
               + Ir a Crear Club
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
             {/* Campo Nombre con validación obligatoria */}
             <div>
               <label className="block text-sm font-bold mb-1">Nombre del Torneo *</label>
               <input
                 type="text"
                 {...register('nombre', { required: 'El nombre es obligatorio' })}
-                className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+                className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
               />
               {errors.nombre && <p className="text-red-500 text-xs mt-1">{errors.nombre.message}</p>}
             </div>
@@ -198,7 +209,7 @@ function TorneoForm() {
                 <input
                   type="date"
                   {...register('fechaInicio', { required: 'Requerido' })}
-                  className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+                  className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
                 />
               </div>
               <div className="flex-1">
@@ -206,12 +217,12 @@ function TorneoForm() {
                 <input
                   type="date"
                   {...register('fechaFin', { required: 'Requerido' })}
-                  className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+                  className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
                 />
               </div>
             </div>
 
-            {/* NUEVOS CAMPOS: Cierre de inscripción y Valor de inscripción */}
+            {/* Cierre de inscripción y Valor de inscripción */}
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">
                 <label className="block text-sm font-bold mb-1">
@@ -220,7 +231,7 @@ function TorneoForm() {
                 <input
                   type="date"
                   {...register('fechaLimiteInscripcion')}
-                  className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+                  className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
                 />
                 <p className="text-xs text-gray-500 mt-1">
                   Generalmente 1 o 2 días antes del inicio.
@@ -236,52 +247,61 @@ function TorneoForm() {
                   min="0"
                   step="500"
                   {...register('precioInscripcion', { min: 0 })}
-                  className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+                  className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
                   placeholder="Ej: 15000 (0 o vacío = A confirmar)"
                 />
               </div>
             </div>
 
-            {/* Selector visual de clubes mediante tarjetas con checkboxes sincronizados a mi estado */}
+            {/* Selector visual de clubes con alto contraste en modo claro y oscuro */}
             <div>
               <label className="block text-sm font-bold mb-2">Club / Sedes del Torneo *</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {clubesDisponibles.map((club) => (
-                  <label
-                    key={club._id}
-                    className={`flex items-center gap-2 p-3 border rounded-lg cursor-pointer transition-colors ${clubesSeleccionados.includes(club._id)
-                      ? 'border-primary bg-blue-50 font-semibold'
-                      : 'border-gray-200 hover:bg-gray-50'
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {clubesDisponibles.map((club) => {
+                  const seleccionado = clubesSeleccionados.includes(club._id);
+                  return (
+                    <label
+                      key={club._id}
+                      className={`flex items-center gap-2.5 p-3 rounded-lg cursor-pointer transition-all ${
+                        seleccionado
+                          ? 'bg-slate-200 border-2 border-primary !text-slate-950 font-bold shadow-xs'
+                          : 'bg-slate-100 border border-slate-300 !text-slate-800 hover:bg-slate-200/70'
                       }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={clubesSeleccionados.includes(club._id)}
-                      onChange={() => toggleClub(club._id)}
-                    />
-                    <span className="text-sm">{club.nombre}</span>
-                  </label>
-                ))}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={seleccionado}
+                        onChange={() => toggleClub(club._id)}
+                        className="accent-primary w-4 h-4 shrink-0"
+                      />
+                      <span className="text-sm">{club.nombre}</span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Selector tipo "chips" o píldoras interactivas para elegir múltiples categorías */}
+            {/* Selector tipo "chips" con verde lima para seleccionadas (legible en claro y oscuro) */}
             <div>
               <label className="block text-sm font-bold mb-2">Categorías</label>
               <div className="flex flex-wrap gap-2">
-                {CATEGORIAS_DISPONIBLES.map((cat) => (
-                  <button
-                    type="button" // Importante: type="button" evita que al hacer clic se envíe el formulario por accidente
-                    key={cat}
-                    onClick={() => toggleCategoria(cat)}
-                    className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors ${categoriasSeleccionadas.includes(cat)
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-gray-100 text-gray-600 border-gray-300'
+                {CATEGORIAS_DISPONIBLES.map((cat) => {
+                  const seleccionada = categoriasSeleccionadas.includes(cat);
+                  return (
+                    <button
+                      type="button"
+                      key={cat}
+                      onClick={() => toggleCategoria(cat)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs border transition-all cursor-pointer ${
+                        seleccionada
+                          ? 'bg-secondary border-secondary !text-slate-950 font-extrabold shadow-xs'
+                          : 'bg-slate-100 border-slate-300 !text-slate-800 font-semibold hover:bg-slate-200'
                       }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -292,18 +312,17 @@ function TorneoForm() {
                 <input
                   type="text"
                   {...register('premio', { maxLength: 50 })}
-                  className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+                  className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
                   placeholder="Ej: Trofeo + $100.000"
                 />
               </div>
 
-              {/* El estado solo tiene sentido modificarlo cuando el torneo ya existe */}
               {id && (
                 <div className="w-full sm:w-1/3">
                   <label className="block text-sm font-bold mb-1">Estado</label>
                   <select
                     {...register('estado')}
-                    className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none bg-white"
+                    className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
                   >
                     <option value="abierto">Abierto</option>
                     <option value="en curso">En curso</option>
@@ -314,18 +333,18 @@ function TorneoForm() {
             </div>
 
             {/* Botones de acción: deshabilito el submit mientras isSubmitting es true para evitar envíos duplicados */}
-            <div className="flex gap-4 mt-6">
+            <div className="flex gap-4 mt-4">
               <button
                 type="button"
-                onClick={() => navigate('/admin')}
-                className="w-1/3 bg-gray-200 text-gray-800 font-bold py-3 rounded-lg hover:bg-gray-300"
+                onClick={() => navigate(rutaRetorno)}
+                className="w-1/3 bg-slate-200 border border-slate-300 !text-slate-900 font-bold py-3 rounded-lg hover:bg-slate-300 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-2/3 bg-secondary text-primary font-bold py-3 rounded-lg hover:bg-lime-500 disabled:opacity-50"
+                className="w-2/3 bg-secondary !text-slate-950 font-extrabold py-3 rounded-lg hover:bg-lime-500 disabled:opacity-50 transition-colors cursor-pointer shadow-xs"
               >
                 {isSubmitting ? 'Guardando...' : (id ? 'Guardar Cambios' : 'Crear Torneo')}
               </button>
