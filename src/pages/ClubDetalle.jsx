@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router';
+import { useParams, Link, useNavigate, useLocation } from 'react-router';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 // Reemplazá este número por tu WhatsApp real (549 + código de área + número sin 15)
 const WHATSAPP_ADMIN = '5493834243569';
@@ -17,6 +18,8 @@ const normalizarUrl = (valor, baseSocial = '') => {
 function ClubDetalle() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
 
   const [club, setClub] = useState(null);
   const [todosLosClubes, setTodosLosClubes] = useState([]);
@@ -63,10 +66,28 @@ function ClubDetalle() {
     return (
       <div className="text-center mt-16">
         <p className="text-red-500 font-bold mb-4">{error || 'Club no encontrado'}</p>
-        <Link to="/" className="text-primary underline font-bold">← Volver al inicio</Link>
+        <Link to="/clubes" className="text-primary underline font-bold">← Volver a clubes</Link>
       </div>
     );
   }
+
+  // Control de propiedad: solo el administrador o el dueño del club ven el botón de edición directa
+  const puedeEditar = Boolean(
+    user && (user.rol === 'admin' || (club.usuario?._id || club.usuario) === user.id)
+  );
+
+  const handleVolver = () => {
+    // Si vengo de editar este mismo club, vuelvo al listado general para no quedar en bucle
+    if (location.state?.desdeEdicion) {
+      navigate('/clubes');
+      return;
+    }
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/clubes');
+    }
+  };
 
   const telefonoLimpio = club.telefono?.replace(/\D/g, '');
   const whatsappUrl = telefonoLimpio
@@ -97,7 +118,7 @@ function ClubDetalle() {
       <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <button
           type="button"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+          onClick={handleVolver}
           className="inline-flex items-center text-sm font-bold text-primary hover:underline cursor-pointer"
         >
           ← Volver
@@ -135,12 +156,12 @@ function ClubDetalle() {
         <div className="bg-primary text-white p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-secondary text-primary text-xs font-black px-3 py-1 rounded-full uppercase">
+              <span className="bg-secondary !text-slate-950 text-xs font-black px-3 py-1 rounded-full uppercase">
                 Departamento {club.departamento || 'Capital'}
               </span>
 
               {club.esSponsor && (
-                <span className="bg-amber-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wide shadow-sm">
+                <span className="bg-amber-400 !text-slate-950 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wide shadow-sm">
                   ⭐ Sponsor Oficial
                 </span>
               )}
@@ -150,26 +171,38 @@ function ClubDetalle() {
             <p className="text-gray-200 text-sm mt-2">📍 {club.direccion}</p>
           </div>
 
-          {whatsappUrl && (
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-secondary text-primary font-extrabold px-6 py-3 rounded-xl hover:bg-lime-400 transition-colors shadow-md text-sm shrink-0"
-            >
-              💬 Contactar por WhatsApp
-            </a>
-          )}
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {puedeEditar && (
+              <Link
+                to={`/admin/clubes/editar/${club._id}`}
+                state={{ volverA: `/clubes/${club._id}` }}
+                className="bg-white/15 hover:bg-white/25 border border-white/30 !text-white font-bold px-4 py-3 rounded-xl transition-colors text-sm"
+              >
+                ✏️ Editar Club
+              </Link>
+            )}
+
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-secondary !text-slate-950 font-extrabold px-6 py-3 rounded-xl hover:bg-lime-400 transition-colors shadow-md text-sm"
+              >
+                💬 Contactar por WhatsApp
+              </a>
+            )}
+          </div>
         </div>
 
         {/* FRANJA DE RECONOCIMIENTO PARA CLUBES SPONSORS */}
         {club.esSponsor && (
           <div className="bg-amber-50 border-b border-amber-200 px-6 md:px-8 py-2.5 flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-amber-900">
+            <p className="text-xs font-semibold !text-amber-900">
               ⭐ <span className="font-extrabold">{club.nombre}</span> auspicia y apoya el desarrollo de{' '}
               <span className="font-extrabold">catamarcapadel.com.ar</span>.
             </p>
-            <span className="hidden sm:inline text-[11px] font-bold text-amber-700 uppercase tracking-wider">
+            <span className="hidden sm:inline text-[11px] font-bold !text-amber-700 uppercase tracking-wider">
               Sede Destacada
             </span>
           </div>

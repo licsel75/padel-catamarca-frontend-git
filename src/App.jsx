@@ -39,20 +39,23 @@ function App() {
         <Route path="login" element={<Login />} />
         <Route path="registro" element={<Register />} />
 
-        {/* Rutas Protegidas (Gestores y Admin) */}
-        <Route element={<ProtectedRoute allowedRoles={['organizador', 'dueño_club', 'profesor', 'admin']} />}>
+
+
+
+        {/* Ruta de Panel General (todos los roles autenticados, incluido jugador para ver sus Favoritos) */}
+        <Route element={<ProtectedRoute allowedRoles={['jugador', 'organizador', 'dueño_club', 'profesor', 'admin']} />}>
           <Route path="admin" element={<AdminDashboard />} />
+        </Route>
+
+        {/* Rutas Protegidas de Gestión (Solo Gestores y Admin) */}
+        <Route element={<ProtectedRoute allowedRoles={['organizador', 'dueño_club', 'profesor', 'admin']} />}>
           <Route path="admin/crear" element={<TorneoForm />} />
           <Route path="admin/editar/:id" element={<TorneoForm />} />
           <Route path="admin/clubes/crear" element={<ClubForm />} />
           <Route path="admin/clubes/editar/:id" element={<ClubForm />} />
-
           <Route path="admin/mi-anuncio-profesor" element={<ProfesorForm />} />
-
           <Route path="admin/profesores/crear" element={<ProfesorForm />} />
           <Route path="admin/profesores/editar/:id" element={<ProfesorForm />} />
-
-
         </Route>
 
         {/* Rutas Exclusivas de Administrador */}

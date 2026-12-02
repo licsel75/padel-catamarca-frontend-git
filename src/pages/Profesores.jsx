@@ -7,24 +7,26 @@ function Profesores() {
   const { data: profesores, loading, error } = useFetch('/profesores');
   const [busqueda, setBusqueda] = useState('');
 
-  // Filtro en tiempo real por nombre del profesor, estudios, club o nivel
+  // Filtro en tiempo real por nombre del profesor, estudios o club, y priorizo los destacados arriba
   const profesoresFiltrados = profesores
-    ? profesores.filter((p) => {
-        const termino = busqueda.toLowerCase().trim();
-        if (!termino) return true;
+    ? profesores
+        .filter((p) => {
+          const termino = busqueda.toLowerCase().trim();
+          if (!termino) return true;
 
-        const nombre = p.usuario?.nombre?.toLowerCase() || '';
-        const titulo = p.titulo?.toLowerCase() || '';
-        const estudios = p.estudios?.toLowerCase() || '';
-        const clubes = p.clubes?.map((c) => c.nombre.toLowerCase()).join(' ') || '';
+          const nombre = p.usuario?.nombre?.toLowerCase() || '';
+          const titulo = p.titulo?.toLowerCase() || '';
+          const estudios = p.estudios?.toLowerCase() || '';
+          const clubes = p.clubes?.map((c) => c.nombre.toLowerCase()).join(' ') || '';
 
-        return (
-          nombre.includes(termino) ||
-          titulo.includes(termino) ||
-          estudios.includes(termino) ||
-          clubes.includes(termino)
-        );
-      })
+          return (
+            nombre.includes(termino) ||
+            titulo.includes(termino) ||
+            estudios.includes(termino) ||
+            clubes.includes(termino)
+          );
+        })
+        .sort((a, b) => Number(Boolean(b.esDestacado)) - Number(Boolean(a.esDestacado)))
     : [];
 
   return (
