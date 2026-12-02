@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, Link } from 'react-router';
+import { useNavigate, useParams, useLocation } from 'react-router';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
-// Defino los niveles de entrenamiento afuera del componente como una constante inmutable para evitar recrear el array en cada render
+// Defino los niveles de entrenamiento afuera del componente como una constante inmutable
 const NIVELES_DISPONIBLES = [
   'Iniciación',
   '7ma',
@@ -16,40 +17,62 @@ const NIVELES_DISPONIBLES = [
 ];
 
 function ProfesorForm() {
-  // Inicializo react-hook-form con 'activo: true' por defecto para que, si es un perfil nuevo, ya nazca publicado
+  // Si viene 'id' en la URL (/admin/profesores/editar/:id), estoy editando como Admin;
+  // si es undefined (/admin/mi-anuncio-profesor), el propio profesor gestiona su anuncio.
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
+  const esAdmin = user?.rol === 'admin';
+
+  const rutaRetorno = location.state?.volverA || (id ? '/admin?tab=profesores' : '/admin');
+
   const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = useForm({
     defaultValues: {
-      activo: true
+      activo: true,
+      esDestacado: false
     }
   });
 
-  const navigate = useNavigate();
-  
-  // Manejo en useState los catálogos externos y las selecciones múltiples (checkboxes y chips)
   const [clubesDisponibles, setClubesDisponibles] = useState([]);
   const [clubesSeleccionados, setClubesSeleccionados] = useState([]);
   const [nivelesSeleccionados, setNivelesSeleccionados] = useState([]);
-  
-  // Estados para controlar la pantalla de carga inicial y alertas de error del backend
+  const [nombreProfesorEditado, setNombreProfesorEditado] = useState('');
+
   const [loadingDatos, setLoadingDatos] = useState(true);
   const [errorApi, setErrorApi] = useState(null);
 
-  // Uso watch('activo') para suscribirme en tiempo real al checkbox de estado y actualizar el texto explicativo de la UI dinámicamente
   const activoActual = watch('activo');
 
   useEffect(() => {
     const cargarDatosIniciales = async () => {
       setLoadingDatos(true);
       try {
-        // 1. Traigo todos los clubes disponibles para que el profesor marque en cuáles dicta clases
+        // 1. Traigo todos los clubes disponibles
         const resClubes = await api.get('/clubes');
         setClubesDisponibles(resClubes.data);
 
-        // 2. Consulto mi endpoint personalizado '/mi-perfil' que identifica al usuario por su token JWT en el backend
-        const resPerfil = await api.get('/profesores/mi-perfil');
-        const perfilExistente = resPerfil.data;
+        // 2. Cargo el perfil según si estoy editando por ID (Admin) o mi propio perfil (Profesor)
+        let perfilExistente = null;
 
-        // Si el backend me devuelve un perfil previo, estoy en modo edición: hidrato todo el formulario
+        if (id) {
+          // Intento primero GET /profesores/:id y si el backend solo tiene el listado general, lo busco ahí
+          try {
+            const resUno = await api.get(`/profesores/${id}`);
+            perfilExistente = resUno.data;
+          } catch {
+            const resTodos = await api.get('/profesores');
+            perfilExistente = resTodos.data.find((p) => p._id === id) || null;
+          }
+          if (perfilExistente?.usuario?.nombre) {
+            setNombreProfesorEditado(perfilExistente.usuario.nombre);
+          }
+        } else {
+          const resPerfil = await api.get('/profesores/mi-perfil');
+          perfilExistente = resPerfil.data;
+        }
+
+        // 3. Si existe un perfil previo, hidrato todo el formulario
         if (perfilExistente) {
           setValue('titulo', perfilExistente.titulo);
           setValue('estudios', perfilExistente.estudios || '');
@@ -57,32 +80,31 @@ function ProfesorForm() {
           setValue('telefono', perfilExistente.telefono);
           setValue('descripcion', perfilExistente.descripcion || '');
           setValue('activo', perfilExistente.activo);
+          setValue('esDestacado', Boolean(perfilExistente.esDestacado));
 
-          // Normalizo los clubes por si vienen populados desde MongoDB como objetos completos o solo como IDs
           setClubesSeleccionados(
             perfilExistente.clubes ? perfilExistente.clubes.map((c) => c._id || c) : []
           );
           setNivelesSeleccionados(perfilExistente.niveles || []);
+        } else if (id) {
+          setErrorApi('No se encontró el anuncio del profesor seleccionado.');
         }
       } catch (err) {
         setErrorApi('No se pudieron cargar los datos del formulario.');
       } finally {
-        // Me aseguro de liberar el estado de carga siempre, haya fallado o no
         setLoadingDatos(false);
       }
     };
 
     cargarDatosIniciales();
-  }, [setValue]);
+  }, [id, setValue]);
 
-  // Helper inmutable para agregar o quitar un club del array de seleccionados
   const toggleClub = (clubId) => {
     setClubesSeleccionados((prev) =>
-      prev.includes(clubId) ? prev.filter((id) => id !== clubId) : [...prev, clubId]
+      prev.includes(clubId) ? prev.filter((item) => item !== clubId) : [...prev, clubId]
     );
   };
 
-  // Helper inmutable para alternar los botones tipo chip de niveles
   const toggleNivel = (nivel) => {
     setNivelesSeleccionados((prev) =>
       prev.includes(nivel) ? prev.filter((n) => n !== nivel) : [...prev, nivel]
@@ -93,7 +115,6 @@ function ProfesorForm() {
     try {
       setErrorApi(null);
 
-      // Construyo el payload explícito uniendo los campos validados por react-hook-form con mis estados locales
       const payload = {
         titulo: data.titulo,
         estudios: data.estudios,
@@ -102,50 +123,77 @@ function ProfesorForm() {
         diasHorarios: data.diasHorarios,
         telefono: data.telefono,
         descripcion: data.descripcion,
-        activo: data.activo
+        activo: data.activo,
+        ...(esAdmin && { esDestacado: Boolean(data.esDestacado) })
       };
 
-      // Implemento un patrón Upsert: uso siempre POST a '/profesores/mi-perfil' y dejo que el backend cree o actualice según el usuario logueado
-      await api.post('/profesores/mi-perfil', payload);
-      
-      // Redirijo al panel tras guardar exitosamente
-      navigate('/admin');
+      if (id) {
+        // Edición como Administrador sobre el perfil de un profesor específico
+        await api.put(`/profesores/${id}`, payload);
+        alert('Anuncio del profesor actualizado ✅');
+      } else {
+        // Upsert del propio profesor logueado
+        await api.post('/profesores/mi-perfil', payload);
+        alert('Tu anuncio profesional fue guardado ✅');
+      }
+
+      navigate(rutaRetorno);
     } catch (err) {
-      setErrorApi(err.response?.data?.error || 'Error al guardar tu anuncio profesional.');
+      setErrorApi(err.response?.data?.error || 'Error al guardar el anuncio profesional.');
     }
   };
 
-  // Early return para no mostrar un formulario vacío mientras resuelven las peticiones iniciales
   if (loadingDatos) {
     return <p className="text-center mt-16 text-gray-500">Cargando perfil profesional... ⏳</p>;
   }
 
   return (
     <div className="max-w-2xl mx-auto py-10 px-4">
-      {/* Navegación rápida para volver al panel sin perder contexto */}
-      <Link to="/admin" className="inline-flex items-center text-sm font-bold text-primary hover:underline mb-6">
-        ← Volver a Mi Panel
-      </Link>
+      {/* Navegación rápida dinámica a la vista anterior */}
+      <button
+        type="button"
+        onClick={() => navigate(rutaRetorno)}
+        className="inline-flex items-center text-sm font-bold text-primary hover:underline mb-6 cursor-pointer"
+      >
+        ← Volver
+      </button>
 
-      <div className="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+      <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 md:p-8">
         <h1 className="text-2xl md:text-3xl font-black text-primary mb-2">
-          🎓 Mi Anuncio de Profesor
+          {id
+            ? `🎓 Editar Anuncio${nombreProfesorEditado ? `: ${nombreProfesorEditado}` : ''}`
+            : '🎓 Mi Anuncio de Profesor'}
         </h1>
         <p className="text-sm text-gray-500 mb-6">
-          Esta tarjeta se mostrará en la sección pública de Profesores para que los jugadores te contacten por WhatsApp.
+          Esta tarjeta se mostrará en la sección pública de Profesores para que los jugadores puedan contactar por WhatsApp.
         </p>
 
-        {/* Banner condicional de error */}
         {errorApi && (
-          <div className="bg-red-100 text-red-600 p-3 rounded-lg mb-6 text-sm font-semibold">
+          <div className="bg-red-100 !text-red-700 p-3 rounded-lg mb-6 text-sm font-semibold">
             {errorApi}
           </div>
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-          {/* Título con validación de obligatoriedad y límite de caracteres alineado a la tarjeta pública */}
+             {/* Interruptor exclusivo de Administrador para destacar el anuncio */}
+          {esAdmin && (
+            <div className="flex items-center justify-between bg-amber-50 p-4 rounded-xl border border-amber-300">
+              <div>
+                <p className="text-sm font-bold !text-amber-950">⭐ Anuncio Destacado (Solo Admin)</p>
+                <p className="text-xs !text-amber-800">
+                  Posiciona este profesor con insignia especial y prioridad en el directorio público.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                {...register('esDestacado')}
+                className="w-5 h-5 accent-amber-600 cursor-pointer"
+              />
+            </div>
+          )}
+          {/* Título */}
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">
+            <label className="block text-sm font-bold mb-1">
               Título del anuncio *
             </label>
             <input
@@ -155,14 +203,14 @@ function ProfesorForm() {
                 maxLength: { value: 60, message: 'Máximo 60 caracteres' }
               })}
               placeholder="Ej: Clases individuales, grupales y clínicas"
-              className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+              className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
             />
             {errors.titulo && <p className="text-red-500 text-xs mt-1 font-semibold">{errors.titulo.message}</p>}
           </div>
 
-          {/* Campo opcional para credenciales deportivas */}
+          {/* Certificaciones */}
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">
+            <label className="block text-sm font-bold mb-1">
               Certificaciones / Experiencia (APA, AJPP, Categoría)
             </label>
             <input
@@ -171,13 +219,13 @@ function ProfesorForm() {
                 maxLength: { value: 250, message: 'Máximo 250 caracteres' }
               })}
               placeholder="Ej: Instructor Certificado APA • Jugador 2da Categoría"
-              className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+              className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
             />
           </div>
 
           {/* Disponibilidad horaria */}
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">
+            <label className="block text-sm font-bold mb-1">
               Días y horarios disponibles *
             </label>
             <input
@@ -187,16 +235,16 @@ function ProfesorForm() {
                 maxLength: { value: 100, message: 'Máximo 100 caracteres' }
               })}
               placeholder="Ej: Lunes a Viernes de 14:00 a 21:00 hs"
-              className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+              className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
             />
             {errors.diasHorarios && (
               <p className="text-red-500 text-xs mt-1 font-semibold">{errors.diasHorarios.message}</p>
             )}
           </div>
 
-          {/* Teléfono formateado para generar enlaces directos a la API de WhatsApp (wa.me) */}
+          {/* WhatsApp */}
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">
+            <label className="block text-sm font-bold mb-1">
               WhatsApp de contacto (sin 0 ni 15) *
             </label>
             <input
@@ -205,39 +253,47 @@ function ProfesorForm() {
                 required: 'El teléfono es obligatorio para el botón de WhatsApp'
               })}
               placeholder="Ej: 3834123456"
-              className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+              className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
             />
             {errors.telefono && <p className="text-red-500 text-xs mt-1 font-semibold">{errors.telefono.message}</p>}
           </div>
 
-          {/* Lista con scroll interno (max-h-48) para no alargar demasiado el formulario si hay muchos clubes */}
+          {/* Clubes donde dicta clases (con alto contraste en claro y oscuro) */}
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">
+            <label className="block text-sm font-bold mb-2">
               Clubes donde dictás clases
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto border border-gray-200 p-3 rounded-lg bg-surface">
-              {clubesDisponibles.map((club) => (
-                <label
-                  key={club._id}
-                  className="flex items-center gap-2 text-sm cursor-pointer bg-white p-2 rounded border border-gray-100 hover:border-secondary"
-                >
-                  <input
-                    type="checkbox"
-                    checked={clubesSeleccionados.includes(club._id)}
-                    onChange={() => toggleClub(club._id)}
-                    className="accent-secondary w-4 h-4"
-                  />
-                  <span className="truncate font-medium">
-                    {club.nombre} <span className="text-xs text-gray-400">({club.departamento || 'Capital'})</span>
-                  </span>
-                </label>
-              ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto border border-slate-300 p-3 rounded-lg bg-slate-50">
+              {clubesDisponibles.map((club) => {
+                const seleccionado = clubesSeleccionados.includes(club._id);
+                return (
+                  <label
+                    key={club._id}
+                    className={`flex items-center gap-2 text-sm cursor-pointer p-2.5 rounded-lg transition-all ${
+                      seleccionado
+                        ? 'bg-slate-200 border-2 border-primary !text-slate-950 font-bold shadow-2xs'
+                        : 'bg-white border border-slate-300 !text-slate-800 hover:bg-slate-100'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={seleccionado}
+                      onChange={() => toggleClub(club._id)}
+                      className="accent-primary w-4 h-4 shrink-0"
+                    />
+                    <span className="truncate">
+                      {club.nombre}{' '}
+                      <span className="text-xs !text-slate-500">({club.departamento || 'Capital'})</span>
+                    </span>
+                  </label>
+                );
+              })}
             </div>
           </div>
 
-          {/* Selector múltiple tipo chips para niveles */}
+          {/* Selector múltiple tipo chips para niveles (legible en ambos temas) */}
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">
+            <label className="block text-sm font-bold mb-2">
               Niveles y categorías que entrenás
             </label>
             <div className="flex flex-wrap gap-2">
@@ -246,12 +302,12 @@ function ProfesorForm() {
                 return (
                   <button
                     key={nivel}
-                    type="button" // Evito que el clic dispare el submit del form
+                    type="button"
                     onClick={() => toggleNivel(nivel)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors border ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs border transition-all cursor-pointer ${
                       seleccionado
-                        ? 'bg-primary text-white border-primary'
-                        : 'bg-white text-gray-600 border-gray-300 hover:border-primary'
+                        ? 'bg-secondary border-secondary !text-slate-950 font-extrabold shadow-2xs'
+                        : 'bg-slate-100 border-slate-300 !text-slate-800 font-semibold hover:bg-slate-200'
                     }`}
                   >
                     {nivel}
@@ -261,9 +317,9 @@ function ProfesorForm() {
             </div>
           </div>
 
-          {/* Descripción libre con límite de caracteres para mantener estética uniforme en la grilla pública */}
+          {/* Descripción */}
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">
+            <label className="block text-sm font-bold mb-1">
               Descripción de tu metodología (Máx. 250 caracteres)
             </label>
             <textarea
@@ -272,15 +328,15 @@ function ProfesorForm() {
                 maxLength: { value: 250, message: 'Máximo 250 caracteres' }
               })}
               placeholder="Ej: Entrenamiento técnico-táctico, preparación para torneos y clases para principiantes desde cero."
-              className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
+              className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none"
             />
           </div>
 
-          {/* Interruptor de visibilidad: permite al profesor pausar su anuncio sin tener que borrarlo */}
-          <div className="flex items-center justify-between bg-surface p-4 rounded-xl border border-gray-200">
+          {/* Interruptor de visibilidad */}
+          <div className="flex items-center justify-between bg-slate-100 p-4 rounded-xl border border-slate-300">
             <div>
-              <p className="text-sm font-bold text-primary">Estado de la publicación</p>
-              <p className="text-xs text-gray-500">
+              <p className="text-sm font-bold !text-slate-900">Estado de la publicación</p>
+              <p className="text-xs !text-slate-600">
                 {activoActual
                   ? 'Visible públicamente en la sección Profesores.'
                   : 'Pausada (oculta al público temporalmente).'}
@@ -289,18 +345,29 @@ function ProfesorForm() {
             <input
               type="checkbox"
               {...register('activo')}
-              className="w-5 h-5 accent-secondary cursor-pointer"
+              className="w-5 h-5 accent-primary cursor-pointer"
             />
           </div>
 
-          {/* Botón submit protegido contra doble clic mediante isSubmitting */}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full bg-secondary text-primary font-extrabold text-lg py-3 rounded-lg hover:bg-lime-500 transition-colors disabled:opacity-50"
-          >
-            {isSubmitting ? 'Guardando...' : 'Guardar Anuncio'}
-          </button>
+       
+
+          {/* Botones de acción */}
+          <div className="flex gap-4 pt-2">
+            <button
+              type="button"
+              onClick={() => navigate(rutaRetorno)}
+              className="w-1/3 bg-slate-200 border border-slate-300 !text-slate-900 font-bold py-3 rounded-lg hover:bg-slate-300 transition-colors cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-2/3 bg-secondary !text-slate-950 font-extrabold text-base py-3 rounded-lg hover:bg-lime-500 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+            >
+              {isSubmitting ? 'Guardando...' : id ? 'Guardar Cambios' : 'Guardar Anuncio'}
+            </button>
+          </div>
         </form>
       </div>
     </div>

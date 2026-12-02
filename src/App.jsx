@@ -9,13 +9,16 @@ import Login from './pages/Login';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminDashboard from './pages/AdminDashboard';
 import TorneoForm from './pages/TorneoForm';
-import UsuarioForm from './pages/UsuarioForm'; 
+import UsuarioForm from './pages/UsuarioForm';
 import Sponsors from './pages/Sponsors';
-import TorneoDetalle from './pages/TorneoDetalle'; 
-import ClubDetalle from './pages/ClubDetalle';     
+import TorneoDetalle from './pages/TorneoDetalle';
+import ClubDetalle from './pages/ClubDetalle';
 import ClubForm from './pages/ClubForm';
 
 import Register from './pages/Register';
+import ProfesorForm from './pages/ProfesorForm';
+
+
 
 
 
@@ -24,27 +27,32 @@ function App() {
     <Routes>
       <Route path="/" element={<Layout />}>
         {/* Rutas Públicas */}
-       <Route index element={<Home />} />
+        <Route index element={<Home />} />
         <Route path="torneos" element={<Torneos />} />
         <Route path="torneos/:id" element={<TorneoDetalle />} />
         <Route path="clubes" element={<Clubes />} />
-        <Route path="clubes/:id" element={<ClubDetalle />} />     
+        <Route path="clubes/:id" element={<ClubDetalle />} />
         <Route path="historia" element={<Historia />} />
         <Route path="profesores" element={<Profesores />} />
         <Route path="sponsors" element={<Sponsors />} />
         <Route path="login" element={<Login />} />
-           <Route path="login" element={<Login />} />
-          <Route path="registro" element={<Register />} />
-        
+        <Route path="login" element={<Login />} />
+        <Route path="registro" element={<Register />} />
+
         {/* Rutas Protegidas (Gestores y Admin) */}
-        <Route element={<ProtectedRoute allowedRoles={['organizador', 'dueño_club', 'admin']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['organizador', 'dueño_club', 'profesor', 'admin']} />}>
           <Route path="admin" element={<AdminDashboard />} />
           <Route path="admin/crear" element={<TorneoForm />} />
           <Route path="admin/editar/:id" element={<TorneoForm />} />
-          <Route path="admin/clubes/crear" element={<ClubForm />} />        
-          <Route path="admin/clubes/editar/:id" element={<ClubForm />} />   
-        
-       
+          <Route path="admin/clubes/crear" element={<ClubForm />} />
+          <Route path="admin/clubes/editar/:id" element={<ClubForm />} />
+
+          <Route path="admin/mi-anuncio-profesor" element={<ProfesorForm />} />
+
+          <Route path="admin/profesores/crear" element={<ProfesorForm />} />
+          <Route path="admin/profesores/editar/:id" element={<ProfesorForm />} />
+
+
         </Route>
 
         {/* Rutas Exclusivas de Administrador */}

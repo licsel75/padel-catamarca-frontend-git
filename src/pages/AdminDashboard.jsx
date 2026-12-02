@@ -71,7 +71,7 @@ function AdminDashboard() {
       }
 
       // 3. Únicamente el administrador descarga el listado completo de usuarios para moderación
-      
+
       if (esAdmin) {
         const [resUsers, resProfes] = await Promise.all([
           api.get('/users'),
@@ -90,7 +90,7 @@ function AdminDashboard() {
 
 
 
-    
+
   };
 
   useEffect(() => {
@@ -297,25 +297,23 @@ function AdminDashboard() {
           <>
             <button
               onClick={() => setTab('profesores')}
-              className={`px-4 py-2 rounded-lg font-bold text-sm transition-colors ${
-                tab === 'profesores' ? 'bg-primary text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
-              }`}
+              className={`px-4 py-2 rounded-lg font-bold text-sm transition-colors ${tab === 'profesores' ? 'bg-primary text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
+                }`}
             >
               Profesores ({profesores.length})
             </button>
 
             <button
               onClick={() => setTab('usuarios')}
-              className={`px-4 py-2 rounded-lg font-bold text-sm transition-colors ${
-                tab === 'usuarios' ? 'bg-primary text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
-              }`}
+              className={`px-4 py-2 rounded-lg font-bold text-sm transition-colors ${tab === 'usuarios' ? 'bg-primary text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
+                }`}
             >
               Usuarios ({usuarios.length})
             </button>
           </>
         )}
 
-       
+
 
 
 
@@ -463,16 +461,13 @@ function AdminDashboard() {
                     )}
                   </td>
                   <td className="p-4 flex justify-center items-center gap-3">
-                    <button
-                      onClick={() => handleToggleDestacadoProfesor(prof._id)}
-                      className={`px-3 py-1 rounded text-xs font-bold cursor-pointer transition-colors ${
-                        prof.esDestacado
-                          ? 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                          : 'bg-amber-400 text-primary hover:bg-amber-500'
-                      }`}
+                    <Link
+                      to={`/admin/profesores/editar/${prof._id}`}
+                      state={{ volverA: '/admin?tab=profesores' }}
+                      className="text-blue-500 hover:text-blue-700 font-semibold text-sm"
                     >
-                      {prof.esDestacado ? 'Quitar Destacado' : '⭐ Destacar'}
-                    </button>
+                      Editar
+                    </Link>
 
                     <button
                       onClick={() => handleDeleteProfesor(prof._id)}
