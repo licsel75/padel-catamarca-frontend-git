@@ -40,6 +40,7 @@ function ClubForm() {
           setValue('departamento', club.departamento || 'Capital');
           setValue('servicios', club.servicios ? club.servicios.join(', ') : '');
           setValue('ubicacionMaps', club.ubicacionMaps || '');
+          setValue('reservarTurno', club.reservarTurno || '');
           setValue('sitioWeb', club.sitioWeb || '');
           setValue('instagram', club.instagram || '');
           setValue('facebook', club.facebook || '');
@@ -75,6 +76,7 @@ function ClubForm() {
         telefono: data.telefono,
         servicios: serviciosArray,
         ubicacionMaps: data.ubicacionMaps?.trim() || '',
+        reservarTurno: data.reservarTurno?.trim() || '',
         sitioWeb: data.sitioWeb?.trim() || '',
         instagram: data.instagram?.trim() || '',
         facebook: data.facebook?.trim() || '',
@@ -198,13 +200,23 @@ function ClubForm() {
             />
           </div>
 
-          {/* SECCIÓN OPCIONAL: UBICACIÓN Y REDES SOCIALES */}
+          {/* SECCIÓN OPCIONAL: UBICACIÓN, TURNERO Y REDES SOCIALES */}
           <div className="pt-4 mt-2 border-t border-slate-200 space-y-4">
             <div>
-              <h3 className="text-base font-bold text-primary">Ubicación y Redes Sociales (Opcional)</h3>
+              <h3 className="text-base font-bold text-primary">Ubicación, Turnos y Redes Sociales (Opcional)</h3>
               <p className="text-xs text-gray-500">
-                Completá los enlaces que tenga el club para mostrarlos en su tarjeta y ficha pública.
+                Completá los enlaces que tenga el club para mostrarlos en su ficha pública.
               </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold mb-1">🎾 Link para Reservar Turno (PlayWith, AlquilaTuCancha, etc.)</label>
+              <input
+                type="text"
+                placeholder="Ej: https://manager.playwith.com.ar/..."
+                {...register('reservarTurno')}
+                className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none text-sm"
+              />
             </div>
 
             <div>
@@ -249,10 +261,10 @@ function ClubForm() {
               </div>
 
               <div>
-                <label className="block text-sm font-bold mb-1">🌐 Sitio Web / Reservas</label>
+                <label className="block text-sm font-bold mb-1">🌐 Sitio Web</label>
                 <input
                   type="text"
-                  placeholder="Ej: https://alquilatucancha.com/..."
+                  placeholder="Ej: https://..."
                   {...register('sitioWeb')}
                   className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none text-sm"
                 />

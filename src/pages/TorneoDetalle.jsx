@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router';
+import { useParams, Link, useNavigate, useLocation } from 'react-router';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 // Importo las funciones desde mis servicios dedicados para mantener la vista desacoplada de las APIs externas
@@ -10,7 +10,12 @@ function TorneoDetalle() {
   // Capturo el parámetro dinámico ":id" de la URL para saber qué torneo consultar en la base de datos
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
+
+  // Si vengo desde la ficha de un club (u otra vista con state), vuelvo ahí; si no, al listado general de torneos
+  const rutaVolver = location.state?.volverA || '/torneos';
+  const textoVolver = location.state?.textoVolver || '← Volver al listado de torneos';
 
   // Estados principales para los datos del torneo y el control de carga/errores
   const [torneo, setTorneo] = useState(null);
@@ -118,8 +123,8 @@ function TorneoDetalle() {
     return (
       <div className="text-center mt-16">
         <p className="text-red-500 font-bold mb-4">{error || 'Torneo no encontrado'}</p>
-        <Link to="/torneos" className="text-primary underline font-semibold">
-          ← Volver a Torneos
+        <Link to={rutaVolver} className="text-primary underline font-semibold">
+          {textoVolver}
         </Link>
       </div>
     );
@@ -149,8 +154,8 @@ function TorneoDetalle() {
 
   return (
     <div className="max-w-5xl mx-auto py-10 px-4">
-      <Link to="/torneos" className="inline-flex items-center text-sm font-bold text-primary hover:underline mb-6">
-        ← Volver al listado de torneos
+      <Link to={rutaVolver} className="inline-flex items-center text-sm font-bold text-primary hover:underline mb-6">
+        {textoVolver}
       </Link>
 
       {/* TARJETA PRINCIPAL DEL TORNEO */}
