@@ -1,7 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
-
-import imagenClub_00 from '../../assets/imagenClub_00.webp'; 
-
+import imagenClub_00 from '../../assets/imagenClub_00.webp';
 
 const normalizarUrl = (valor, baseSocial = '') => {
   if (!valor) return '';
@@ -13,6 +12,12 @@ const normalizarUrl = (valor, baseSocial = '') => {
 };
 
 function ClubCard({ club }) {
+  // Si la URL externa falla o no existe, caemos automáticamente a la imagen local por defecto
+  const [errorImagen, setErrorImagen] = useState(false);
+
+  const imagenMostrar =
+    !errorImagen && club.imagen?.trim() ? club.imagen.trim() : imagenClub_00;
+
   const queryMaps = encodeURIComponent(
     `${club.nombre}, ${club.direccion}, ${club.departamento || 'Capital'}, Catamarca, Argentina`
   );
@@ -73,9 +78,8 @@ function ClubCard({ club }) {
         club.esSponsor ? 'ring-2 ring-amber-400/80' : ''
       }`}
     >
-    {/* CABECERA */}
+      {/* CABECERA */}
       <div className="bg-primary text-white p-3.5 flex flex-col gap-2">
-        {/* Fila superior: etiquetas de departamento y sponsor */}
         <div className="flex items-center justify-between gap-2">
           <span className="bg-secondary text-primary text-[11px] font-extrabold px-2.5 py-0.5 rounded uppercase tracking-wide">
             {(club.departamento || 'Capital').toUpperCase()}
@@ -91,19 +95,24 @@ function ClubCard({ club }) {
           )}
         </div>
 
-        {/* Fila inferior: nombre completo del club a ancho total */}
-        
         <h3 className="font-bold text-base leading-snug line-clamp-2" title={club.nombre}>
           🏟️ {club.nombre}
         </h3>
       </div>
-      <div className="mt-2 w-full h-60 rounded-lg overflow-hidden border-2 border-white/20 shadow-sm">
-          <img 
-            src={imagenClub_00} 
-            alt={`Foto del club ${club.nombre}`} 
-            className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-          />
-        </div>
+
+      {/* PORTADA DEL CLUB (con fallback automático a imagen local) */}
+      <Link
+        to={`/clubes/${club._id}`}
+        className="block w-full h-48 overflow-hidden bg-slate-100 border-b border-gray-100"
+      >
+        <img
+          src={imagenMostrar}
+          alt={`Foto del club ${club.nombre}`}
+          onError={() => setErrorImagen(true)}
+          loading="lazy"
+          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+        />
+      </Link>
 
       {/* CUERPO */}
       <div className="p-5 flex-grow flex flex-col justify-between">
