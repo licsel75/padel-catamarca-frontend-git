@@ -14,10 +14,14 @@ export function AuthProvider({ children }) {
     return savedUser ? JSON.parse(savedUser) : null;
   });
 
+
+
   // Hago lo mismo para recuperar el token JWT almacenado previamente
   const [token, setToken] = useState(() => {
     return localStorage.getItem('padel_token') || null;
   });
+
+  
 
   // Sincronización reactiva (Single Source of Truth): en lugar de manipular el localStorage disperso
   // en varias funciones, centralizo su escritura/limpieza en un useEffect que reacciona a cambios en 'user' o 'token'.
