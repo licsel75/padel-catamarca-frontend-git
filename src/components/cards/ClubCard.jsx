@@ -100,17 +100,26 @@ function ClubCard({ club }) {
         </h3>
       </div>
 
-      {/* PORTADA DEL CLUB (con fallback automático a imagen local) */}
+     {/* PORTADA DEL CLUB (con fondo desenfocado para que logos cuadrados no se recorten) */}
       <Link
         to={`/clubes/${club._id}`}
-        className="block w-full h-48 overflow-hidden bg-slate-100 border-b border-gray-100"
+        className="relative block w-full h-48 overflow-hidden bg-slate-900 border-b border-gray-100 group"
       >
+        {/* Capa 1: Fondo desenfocado con los colores de la misma imagen */}
+        <img
+          src={imagenMostrar}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-60 pointer-events-none"
+        />
+
+        {/* Capa 2: Imagen o logo completo sin recortes */}
         <img
           src={imagenMostrar}
           alt={`Foto del club ${club.nombre}`}
           onError={() => setErrorImagen(true)}
           loading="lazy"
-          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+          className="relative z-10 w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
         />
       </Link>
 
