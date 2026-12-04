@@ -18,13 +18,22 @@ function ClubForm() {
 
   const [errorApi, setErrorApi] = useState(null);
   const [cargando, setCargando] = useState(Boolean(id));
+  const [errorPreview, setErrorPreview] = useState(false);
 
   const {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors, isSubmitting }
   } = useForm();
+
+  // Observo la URL ingresada para mostrar una vista previa inmediata mientras el usuario la pega
+  const imagenUrlActual = watch('imagen');
+
+  useEffect(() => {
+    setErrorPreview(false);
+  }, [imagenUrlActual]);
 
   // Si estoy en modo EDICIÓN (existe "id"), pido los datos actuales del club al backend y relleno el formulario
   useEffect(() => {
@@ -46,6 +55,7 @@ function ClubForm() {
           setValue('facebook', club.facebook || '');
           setValue('x', club.x || '');
           setValue('esSponsor', Boolean(club.esSponsor));
+          setValue('imagen', club.imagen || '');
         } catch (err) {
           setErrorApi('Error al cargar los datos del club');
         } finally {
@@ -81,6 +91,7 @@ function ClubForm() {
         instagram: data.instagram?.trim() || '',
         facebook: data.facebook?.trim() || '',
         x: data.x?.trim() || '',
+        imagen: data.imagen?.trim() || '',
         ...(esAdmin ? { esSponsor: Boolean(data.esSponsor) } : {})
       };
 
@@ -200,13 +211,41 @@ function ClubForm() {
             />
           </div>
 
-          {/* SECCIÓN OPCIONAL: UBICACIÓN, TURNERO Y REDES SOCIALES */}
+          {/* SECCIÓN OPCIONAL: IMAGEN, UBICACIÓN, TURNERO Y REDES SOCIALES */}
           <div className="pt-4 mt-2 border-t border-slate-200 space-y-4">
             <div>
-              <h3 className="text-base font-bold text-primary">Ubicación, Turnos y Redes Sociales (Opcional)</h3>
+              <h3 className="text-base font-bold text-primary">Imagen, Ubicación y Redes Sociales (Opcional)</h3>
               <p className="text-xs text-gray-500">
-                Completá los enlaces que tenga el club para mostrarlos en su ficha pública.
+                Completá la foto de portada y los enlaces que tenga el club para mostrarlos en su ficha.
               </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold mb-1">🖼️ URL de Imagen / Portada del Club</label>
+              <input
+                type="text"
+                placeholder="Ej: https://images.unsplash.com/... (si queda vacío usa imagen por defecto)"
+                {...register('imagen')}
+                className="w-full bg-slate-50 border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-secondary outline-none text-sm"
+              />
+
+              {/* Vista previa en vivo si hay URL cargada */}
+              {imagenUrlActual?.trim() && (
+                <div className="mt-2 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-36 flex items-center justify-center">
+                  {!errorPreview ? (
+                    <img
+                      src={imagenUrlActual.trim()}
+                      alt="Vista previa del club"
+                      onError={() => setErrorPreview(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <p className="text-xs text-amber-700 font-semibold px-4 text-center">
+                      ⚠️ No se pudo cargar la vista previa desde esa URL (se mostrará la imagen por defecto).
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
