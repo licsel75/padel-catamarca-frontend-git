@@ -57,6 +57,11 @@ export function AuthProvider({ children }) {
   );
 }
 
+
+
+
+
+
 // Custom Hook de consumo: encapsula useContext(AuthContext) para que los componentes no tengan que importar
 // dos cosas ni preocuparse por validaciones nulas.
 export function useAuth() {

@@ -7,6 +7,8 @@
 // Importo Axios para gestionar las peticiones HTTP hacia mi backend con una interfaz más limpia y extensible que fetch nativo
 import axios from 'axios';
 
+
+
 // Creo una instancia personalizada de Axios en lugar de usar el objeto global.
 // Esto me permite fijar una única baseURL desde las variables de entorno de Vite (VITE_API_URL),
 // desacoplando la dirección del servidor para poder cambiar fácilmente entre localhost y producción sin tocar los componentes.

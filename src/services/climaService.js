@@ -53,4 +53,5 @@ export const obtenerPronosticoTorneo = async (fechaInicioISO, fechaFinISO) => {
     actual: data.current,
     diasTorneo: pronosticoTorneo
   };
+  
 };
